@@ -1,0 +1,149 @@
+// Content selectors for delete
+
+export const YOUTUBE_SELECTORS = {
+  // All Shorts ecosystem
+  shorts: {
+    feed: 'ytInitialData["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]?.find(t => t.tabRenderer?.content?.richShelfRenderer)',
+    shortsFeed: 'a[href="/shorts"]',
+    shortsContainer: 'ytm-shorts-lockup, [data-uix-load-more-href*="/shorts"]',
+    shortsThumbnail: 'a.yt-simple-endpoint[href^="/shorts/"]',
+    shortsTab: 'yt-tab-shape:has(a[href="/shorts"])',
+  },
+
+  // Recommendations and side panel
+  recommendations: {
+    sidePanel: '[id="secondary-inner"]',
+    endScreenCards: ".ytp-endscreen-content",
+    autoplayPreview: ".ytp-pause-overlay-container",
+    suggestions: "ytd-compact-video-renderer, ytd-video-renderer",
+  },
+
+  // Buttons and UI elements
+  buttons: {
+    notification: '[aria-label="Notifications"]',
+    createButton: '[aria-label*="Create"]',
+    youButton: '[aria-label="You"]',
+  },
+
+  // Commentaries
+  comments: {
+    section: "ytd-comments-section-renderer",
+    container: "#comments",
+  },
+
+  // Other visual useless stuff
+  visual: {
+    masthead: "#masthead-container",
+    notifications: ".yt-user-menu yt-notification-manager",
+  },
+} as const;
+
+// Routes patterns
+
+export enum BlockedRoutes {
+  SHORTS = "/shorts",
+  COMMUNITY = "/community",
+  LIVE = "/live",
+  STREAMS = "/streams",
+  NOTIFICATIONS = "/notifications",
+}
+
+// Delete rules configuration
+
+export interface DOMRule {
+  name: string;
+  selectors: string[];
+  enabled: boolean;
+  priority: "critical" | "high" | "normal" | "low";
+}
+
+export interface RouteRule {
+  pattern: RegExp | string;
+  action: "block" | "redirect" | "redirect-to-home";
+  enabled: boolean;
+}
+
+// Extension configuration
+
+export interface ExtensionConfig {
+  // delete from DOM
+  domRules: {
+    removeShorts: boolean;
+    removeRecommendations: boolean;
+    removeComments: boolean;
+    removeNotifications: boolean;
+    removeCreateButton: boolean;
+  };
+
+  // Routes blocks
+  routeRules: {
+    blockShorts: boolean;
+    blockCommunity: boolean;
+    blockLive: boolean;
+  };
+
+  // Integration and monitoring
+  integration: {
+    trackMutations: boolean;
+    mutationThrottle: number; // ms
+    observeIframes: boolean;
+  };
+
+  // VisualRules
+  styling: {
+    minimalist: boolean;
+    hideScrollbars: boolean;
+    centerPlayer: boolean;
+  };
+}
+
+// Default configuration (hard rules from start)
+
+export const DEFAULT_CONFIG: ExtensionConfig = {
+  domRules: {
+    removeShorts: true,
+    removeRecommendations: true,
+    removeComments: false,
+    removeNotifications: true,
+    removeCreateButton: true,
+  },
+  routeRules: {
+    blockShorts: true,
+    blockCommunity: true,
+    blockLive: true,
+  },
+  integration: {
+    trackMutations: true,
+    mutationThrottle: 300,
+    observeIframes: false,
+  },
+  styling: {
+    minimalist: true,
+    hideScrollbars: false,
+    centerPlayer: true,
+  },
+};
+
+// Messages beyond context (content - background)
+
+export type MessageType =
+  | "CONFIG_REQUEST"
+  | "CONFIG_UPDATE"
+  | "ROUTE_BLOCKED"
+  | "MUTATION_DETECTED"
+  | "SYNC_STATE";
+
+export interface ExtensionMessage {
+  type: MessageType;
+  payload?: unknown;
+  timestamp: number;
+}
+
+// Events of DOM mutations
+
+export interface MutationPayload {
+  addedNodes: number;
+  removeNodes: number;
+  changedAttributes: string[];
+  timestamp: number;
+}
