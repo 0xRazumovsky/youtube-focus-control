@@ -12,6 +12,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@types/chrome": "^0.1.32",
+    "chrome-types": "^0.1.404",
     "typescript": "^5.9.3"
   }
 }
