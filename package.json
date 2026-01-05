@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "tsc": "tsc"
+    "tsc": "tsc",
+    "build": "esbuild src/content.ts src/background.ts --bundle --outdir=dist --external:chrome --format=esm --minify"
   },
   "keywords": [],
   "author": "",
@@ -14,6 +15,7 @@
   "dependencies": {
     "@types/chrome": "^0.1.32",
     "chrome-types": "^0.1.404",
+    "esbuild": "^0.27.2",
     "typescript": "^5.9.3"
   }
 }

@@ -18,6 +18,7 @@ export class RouteBlocker {
   private blockedRoutes: Set<string> = new Set();
   private previousUrl: string = "";
   private isInitialized = false;
+  private redirecting = false;
 
   constructor() {
     this.initializeBlockedRoutes();
