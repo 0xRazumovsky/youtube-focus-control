@@ -40,8 +40,9 @@ class ContentScriptManager {
         `[Youtube Focus] Initial Cleanup: removed ${initialRemoved} elements`
       );
 
-      for (let i = 0; i < 3; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      let attempts = 5;
+      for (let i = 0; i < attempts; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 200)); // 200ms вместо 100
         initialRemoved += this.domPruner.prune();
       }
 
@@ -222,8 +223,9 @@ class ContentScriptManager {
   }
 
   private async loadConfigFromBackground(): Promise<void> {
-    const response = await new Promise<any>((resolve) => {
-      chrome.runtime.sendMessage({ type: "CONFIG_REQUEST" }, resolve);
+    const response = await chrome.runtime.sendMessage({
+      type: "CONFIG_REQUEST",
+      timestamp: Date.now(),
     });
 
     const savedRules = response?.config?.rules;
