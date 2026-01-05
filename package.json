@@ -6,7 +6,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "tsc": "tsc",
-    "build": "esbuild src/content.ts src/background.ts --bundle --outdir=dist --external:chrome --format=esm --minify"
+    "build": "esbuild src/content.ts src/background.ts src/popup.ts --bundle --outdir=dist --external:chrome --format=esm --minify --sourcemap --watch"
   },
   "keywords": [],
   "author": "",

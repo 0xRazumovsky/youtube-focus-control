@@ -60,6 +60,10 @@ export class RouteBlocker {
       true
     );
 
+    this.interceptHistoryAPI();
+
+    this.interceptReplaceState();
+
     // Navigation interception through history API
     // YT use window.history.pushState for navigation
     // We need to know when it happens
@@ -75,8 +79,53 @@ export class RouteBlocker {
     // Also intercept popstate (back/forward buttons)
     window.addEventListener("popstate", () => this.handleStateChange());
 
+    setInterval(() => this.validateCurrentRoute(), 1000);
+
     console.log("[Youtube Focus] Route blocking started");
     this.isInitialized = true;
+  }
+
+  /**
+   * Get history.pushState
+   * As most common way of navigation in SPA
+   */
+  private interceptHistoryAPI(): void {
+    const originalPushState = window.history.pushState;
+
+    window.history.pushState = (
+      ...args: [any, string, (string | URL | null)?]
+    ) => {
+      // args[2] is URL
+      const newUrl = args[2] as string;
+
+      if (this.isBlockedRoute(newUrl)) {
+        console.log(`[Youtube Focus] Blocked pushState to ${newUrl}`);
+        return;
+      }
+
+      return originalPushState.apply(window.history, args);
+    };
+  }
+
+  /**
+   * Get history.replaceState
+   * Less popular but still can be
+   */
+  private interceptReplaceState(): void {
+    const originalReplaceState = window.history.replaceState;
+
+    window.history.replaceState = (
+      ...args: [any, string, (string | URL | null)?]
+    ) => {
+      const newUrl = args[2] as string;
+
+      if (this.isBlockedRoute(newUrl)) {
+        console.log(`[Youtube Focus] Blocked replaceState to ${newUrl}`);
+        return;
+      }
+
+      return originalReplaceState.apply(window.history, args);
+    };
   }
 
   /**
@@ -103,20 +152,24 @@ export class RouteBlocker {
     if (!link || !link.href) return;
 
     // Check if it's internal link to YT
-    const url = new URL(link.href);
-    if (!this.isYoutubeUrl(url)) return;
+    try {
+      const url = new URL(link.href);
+      if (!this.isYoutubeUrl(url)) return;
 
-    const pathname = url.pathname;
+      const pathname = url.pathname;
 
-    // Check is route is blocked
-    if (this.isBlockedRoute(pathname)) {
-      event.preventDefault();
-      event.stopPropagation();
+      // Check is route is blocked
+      if (this.isBlockedRoute(pathname)) {
+        event.preventDefault();
+        event.stopPropagation();
 
-      console.log(`[Youtube Focus] Blocked navigation to ${pathname}`);
+        console.log(`[Youtube Focus] Blocked navigation to ${pathname}`);
 
-      // Optional
-      this.redirectToHome();
+        // Optional
+        this.redirectToHome();
+      }
+    } catch (error) {
+      console.warn("[Youtube Focus] Error parsing link:", error);
     }
   }
 
@@ -187,9 +240,25 @@ export class RouteBlocker {
    * For initialization - user might be not on /shorts anymore
    */
   public validateCurrentRoute(): void {
-    if (this.isBlockedRoute(window.location.pathname)) {
-      console.warn("[Youtube Focus] User is on blocked route, redirecting...");
-      this.redirectToHome();
+    const currentPath = window.location.pathname;
+
+    if (this.isBlockedRoute(currentPath)) {
+      if (this.redirecting) {
+        console.warn("[YouTube Focus] Already redirecting, ignoring...");
+        return;
+      }
+
+      this.redirecting = true;
+      console.log(
+        `[YouTube Focus] Detected blocked route ${currentPath}, redirecting to /`
+      );
+
+      window.history.replaceState({}, "", "/");
+
+      requestAnimationFrame(() => {
+        this.loadYoutubeContent("/");
+        this.redirecting = false;
+      });
     }
   }
 
@@ -209,5 +278,23 @@ export class RouteBlocker {
    */
   public getBlockedRoutes(): string[] {
     return Array.from(this.blockedRoutes);
+  }
+
+  private loadYoutubeContent(pathname: string): void {
+    const event = new PopStateEvent("popstate", {
+      bubbles: true,
+      cancelable: true,
+    });
+
+    window.dispatchEvent(event);
+
+    try {
+      const ytInitialData = (window as any).ytInitialData;
+      if (ytInitialData) {
+        console.debug("[Youtube Focus] Reloading YouTube initial data");
+      }
+    } catch (error) {
+      console.debug("[Youtube Focus] Could not access Youtube internals");
+    }
   }
 }

@@ -8,6 +8,9 @@ export const YOUTUBE_SELECTORS = {
     shortsContainer: 'ytm-shorts-lockup, [data-uix-load-more-href*="/shorts"]',
     shortsThumbnail: 'a.yt-simple-endpoint[href^="/shorts/"]',
     shortsTab: 'yt-tab-shape:has(a[href="/shorts"])',
+    sidebarTab: 'a[href="/shorts"], yt-formatted-string:has-text("Shorts")',
+    navLink: 'ytd-guide-entry-renderer:has(a[href="/shorts"])',
+    tabContainer: '[data-tab-target="/shorts"]',
   },
 
   // Recommendations and side panel
@@ -146,4 +149,19 @@ export interface MutationPayload {
   removeNodes: number;
   changedAttributes: string[];
   timestamp: number;
+}
+
+// Popup
+
+export interface RuleInfo {
+  name: string;
+  enabled: boolean;
+  priority: string;
+  removedCount: number;
+}
+
+export interface PopupState {
+  rules: RuleInfo[];
+  routes: string[];
+  stats: Record<string, number>;
 }

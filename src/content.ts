@@ -8,7 +8,7 @@
 import { DOMPruner } from "./content/domPruner";
 import { RouteBlocker } from "./content/routeBlocker";
 import { ExtensionMessage, MessageType } from "./types";
-// import { chrome } from "chrome-types";
+
 /**
  * ContentScriptManager - main class that works with everything
  */
@@ -35,10 +35,15 @@ class ContentScriptManager {
       // Stage 1: First cuttoff
       // This is critical part. Page is only started to load and Youtube
       // started to add elements. We need to delete it as fast as we can
-      const initialRemoved = this.domPruner.prune();
+      let initialRemoved = this.domPruner.prune();
       console.log(
-        `[Youtube Focus] Initial Cleanup: removed${initialRemoved} elements`
+        `[Youtube Focus] Initial Cleanup: removed ${initialRemoved} elements`
       );
+
+      for (let i = 0; i < 3; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        initialRemoved += this.domPruner.prune();
+      }
 
       // Stage 2: Apply the styles
       this.applyStyles();
@@ -90,9 +95,16 @@ class ContentScriptManager {
       
       #primary {
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 12px 16px !important;
+        max-width: 100% !important;
       }
 
+      #columns {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        margin: 0 !important;
+        gap: 0 !important;
+      }
       
        ::-webkit-scrollbar {
         width: 0;
@@ -121,7 +133,9 @@ class ContentScriptManager {
 
       
       .html5-video-container {
+        width: 100% !important;
         background: #000 !important;
+        margin: 0 !important;
       }
 
       
@@ -159,7 +173,11 @@ class ContentScriptManager {
     message: ExtensionMessage,
     sendResponse: (response: any) => void
   ): void {
-    console.log("[Youtube Focus] Receieved message:", message.type);
+    console.log(
+      "[Youtube Focus] Receieved message:",
+      message.type,
+      message.payload
+    );
 
     switch (message.type) {
       // Config request
@@ -167,7 +185,17 @@ class ContentScriptManager {
         sendResponse({
           rules: this.domPruner.getRules(),
           routes: this.routeBlocker.getBlockedRoutes(),
+          stats: this.domPruner.getStats(),
         });
+        break;
+      }
+
+      case "CONFIG_UPDATE": {
+        const config = message.payload as any;
+        if (config.ruleName && typeof config.enabled === "boolean") {
+          this.domPruner.enableRule(config.ruleName, config.enabled);
+          sendResponse({ success: true });
+        }
         break;
       }
 
@@ -189,6 +217,19 @@ class ContentScriptManager {
       default: {
         console.warn("[Youtube Focus] Unknown message type:", message.type);
         sendResponse({ error: "Unknown message type" });
+      }
+    }
+  }
+
+  private async loadConfigFromBackground(): Promise<void> {
+    const response = await new Promise<any>((resolve) => {
+      chrome.runtime.sendMessage({ type: "CONFIG_REQUEST" }, resolve);
+    });
+
+    const savedRules = response?.config?.rules;
+    if (savedRules) {
+      for (const [ruleName, enabled] of Object.entries(savedRules)) {
+        this.domPruner.enableRule(ruleName, enabled as boolean);
       }
     }
   }
