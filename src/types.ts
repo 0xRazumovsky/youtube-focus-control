@@ -1,5 +1,6 @@
-// Content selectors for delete
-
+/**
+ * Content selectors for delete
+ */
 export const YOUTUBE_SELECTORS = {
   // All Shorts ecosystem
   shorts: {
@@ -8,7 +9,7 @@ export const YOUTUBE_SELECTORS = {
     shortsContainer: 'ytm-shorts-lockup, [data-uix-load-more-href*="/shorts"]',
     shortsThumbnail: 'a.yt-simple-endpoint[href^="/shorts/"]',
     shortsTab: 'yt-tab-shape:has(a[href="/shorts"])',
-    sidebarTab: 'a[href="/shorts"], yt-formatted-string:has-text("Shorts")',
+    sidebarTab: 'a[href="/shorts"]',
     navLink: 'ytd-guide-entry-renderer:has(a[href="/shorts"])',
     tabContainer: '[data-tab-target="/shorts"]',
   },
@@ -41,8 +42,9 @@ export const YOUTUBE_SELECTORS = {
   },
 } as const;
 
-// Routes patterns
-
+/**
+ * Routes patterns
+ */
 export enum BlockedRoutes {
   SHORTS = "/shorts",
   COMMUNITY = "/community",
@@ -51,8 +53,9 @@ export enum BlockedRoutes {
   NOTIFICATIONS = "/notifications",
 }
 
-// Delete rules configuration
-
+/**
+ * Delete rules configuration
+ */
 export interface DOMRule {
   name: string;
   selectors: string[];
@@ -66,16 +69,19 @@ export interface RouteRule {
   enabled: boolean;
 }
 
-// Extension configuration
-
+/**
+ * Extension configuration - MUST MATCH DOMPruner rule names exactly!
+ */
 export interface ExtensionConfig {
-  // delete from DOM
+  // delete from DOM - names must match DOMPruner.initializeRules()
   domRules: {
     removeShorts: boolean;
-    removeRecommendations: boolean;
+    removeSidebar: boolean;
+    removeEndscreen: boolean;
     removeComments: boolean;
     removeNotifications: boolean;
     removeCreateButton: boolean;
+    removeAutoplayPreview: boolean;
   };
 
   // Routes blocks
@@ -100,15 +106,19 @@ export interface ExtensionConfig {
   };
 }
 
-// Default configuration (hard rules from start)
-
+/**
+ * Default configuration (hard rules from start)
+ * MUST match DOMPruner enabled states!
+ */
 export const DEFAULT_CONFIG: ExtensionConfig = {
   domRules: {
     removeShorts: true,
-    removeRecommendations: true,
+    removeSidebar: true,
+    removeEndscreen: true,
     removeComments: false,
     removeNotifications: true,
     removeCreateButton: true,
+    removeAutoplayPreview: true,
   },
   routeRules: {
     blockShorts: true,
@@ -127,14 +137,18 @@ export const DEFAULT_CONFIG: ExtensionConfig = {
   },
 };
 
-// Messages beyond context (content - background)
-
+/**
+ * Messages beyond context (content - background)
+ */
 export type MessageType =
-  | "CONFIG_REQUEST"
-  | "CONFIG_UPDATE"
+  | "GET_CONFIG"
+  | "UPDATE_RULE"
+  | "GET_RULES"
+  | "CONFIG_UPDATED"
   | "ROUTE_BLOCKED"
   | "MUTATION_DETECTED"
-  | "SYNC_STATE";
+  | "SYNC_STATE"
+  | "PING";
 
 export interface ExtensionMessage {
   type: MessageType;
@@ -142,8 +156,9 @@ export interface ExtensionMessage {
   timestamp: number;
 }
 
-// Events of DOM mutations
-
+/**
+ * Events of DOM mutations
+ */
 export interface MutationPayload {
   addedNodes: number;
   removeNodes: number;
@@ -151,17 +166,16 @@ export interface MutationPayload {
   timestamp: number;
 }
 
-// Popup
-
+/**
+ * Popup
+ */
 export interface RuleInfo {
   name: string;
   enabled: boolean;
-  priority: string;
-  removedCount: number;
+  priority?: string;
 }
 
 export interface PopupState {
   rules: RuleInfo[];
   routes: string[];
-  stats: Record<string, number>;
 }

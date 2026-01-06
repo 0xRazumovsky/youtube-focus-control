@@ -4,8 +4,7 @@
  * This script works in popup's context
  * It can:
  * 1. Sends message content scripts to Youtube
- * 2. Get stats
- * 3. Manage config
+ * 2. Manage config
  */
 
 import { ExtensionMessage, RuleInfo, PopupState } from "./types";
@@ -45,66 +44,44 @@ class PopupManager {
       throw new Error("Could not find active tab");
     }
 
-    let response: PopupState;
-
     try {
-      response = await chrome.tabs.sendMessage(tab.id, {
+      const response = await chrome.tabs.sendMessage(tab.id, {
         type: "CONFIG_REQUEST",
         timestamp: Date.now(),
       } as ExtensionMessage);
-      console.log("[Popup] STATE:", this.#state);
+
+      console.log("[Popup] STATE:", response);
+      this.#state = response;
     } catch (err) {
       throw new Error(
         err instanceof Error ? err.message : "Failed to load state"
       );
     }
-    this.#state = { ...response, stats: response?.stats ?? {} };
   }
 
   /**
    * Render UI
    */
-
   private render(): void {
     if (!this.#state || !this.#contentContainer) return;
 
     let html = '<div class="controls">';
 
     // DOM Rules
-    html += '<div class="section-title">Content Filtering</div>';
+    html += '<div class="section-title">DOM Rules</div>';
     for (const rule of this.#state.rules) {
       html += this.renderRule(rule);
     }
 
     // Blocked routes
-    html += '<div class="section-title">Blocked Routes</div>';
-    for (const route of this.#state.routes) {
-      html += `<div class="control-group"> 
-            <span style="color: #888; font-size: 12px;"> ${route}</span>
-        </div>`;
-    }
-
-    // Stats
-    html += '<div class="section-title">Statistics</div>';
-    html += '<div class="stats">';
-
-    const stats = this.#state.stats || {};
-    const totalRemoved = Object.values(stats).reduce((a, b) => a + b, 0);
-    html += `<div class="stat-row">
-      <span>Total elements removed:</span>
-      <span class="stat-value">${totalRemoved}</span>
-    </div>`;
-
-    for (const [rule, count] of Object.entries(this.#state.stats)) {
-      if (count > 0) {
-        html += `<div class="stat-row">
-          <span>${this.humanizeRuleName(rule)}:</span>
-          <span class="stat-value">${count}</span>
+    if (this.#state.routes && this.#state.routes.length > 0) {
+      html += '<div class="section-title">Blocked Routes</div>';
+      for (const route of this.#state.routes) {
+        html += `<div class="control-group"> 
+            <span style="color: #888; font-size: 12px; font-family: monospace;">${route}</span>
         </div>`;
       }
     }
-
-    html += "</div>";
 
     // === Actions ===
     html += '<div class="actions">';
@@ -133,8 +110,10 @@ class PopupManager {
           data-rule="${rule.name}"
           class="rule-toggle"
         >
-        <span>${this.humanizeRuleName(rule.name)}</span>
-        <span class="status">${rule.removedCount} removed</span>
+        <span class="rule-name">${this.humanizeRuleName(rule.name)}</span>
+        <span class="rule-priority priority-${rule.priority}">${
+      rule.priority
+    }</span>
       </label>
     </div>`;
   }
@@ -144,20 +123,18 @@ class PopupManager {
    */
   private humanizeRuleName(name: string): string {
     const map: Record<string, string> = {
-      removeShorts: "Remove Shorts",
-      removeSidebar: "Remove Sidebar",
-      removeEndscreen: "Remove End-Screen Cards",
-      removeAutoplayPreview: "Remove Autoplay Preview",
-      removeComments: "Remove Comments",
-      removeNotifications: "Remove Notifications",
-      removeCreateButton: "Remove Create Button",
+      removeShorts: "Block YouTube Shorts",
+      removeRecommendations: "Hide Recommendations",
+      removeComments: "Hide Comments",
+      removeNotifications: "Hide Notifications",
+      removeCreateButton: "Hide Create Button",
     };
 
     return map[name] || name;
   }
 
   /**
-   * Добавляем обработчики событий
+   * Setup event listeners
    */
   private setupEventListeners(): void {
     // === Toggle rules ===
@@ -186,7 +163,7 @@ class PopupManager {
   }
 
   /**
-   * Переключаем правило
+   * Toggle rule
    */
   private async toggleRule(ruleName: string, enabled: boolean): Promise<void> {
     const tabs = await chrome.tabs.query({
@@ -197,25 +174,24 @@ class PopupManager {
     const tab = tabs[0];
     if (!tab?.id) return;
 
-    await chrome.tabs.sendMessage(tab?.id, {
-      type: "CONFIG_UPDATE",
-      payload: { ruleName, enabled },
-      timestamp: Date.now(),
-    } as ExtensionMessage);
+    try {
+      await chrome.tabs.sendMessage(tab?.id, {
+        type: "CONFIG_UPDATE",
+        payload: { ruleName, enabled },
+        timestamp: Date.now(),
+      } as ExtensionMessage);
 
-    await chrome.runtime.sendMessage({
-      type: "CONFIG_UPDATE",
-      payload: { rules: { [ruleName]: enabled } },
-      timestamp: Date.now(),
-    } as ExtensionMessage);
-
-    // Перезагружаем состояние
-    await this.loadState();
-    this.render();
+      // Reload state
+      await this.loadState();
+      this.render();
+    } catch (error) {
+      console.error("[Popup] Failed to toggle rule:", error);
+      this.showError("Failed to update rule");
+    }
   }
 
   /**
-   * Принудительная очистка
+   * Force cleanup
    */
   private async forceCleanup(): Promise<void> {
     const tabs = await chrome.tabs.query({
@@ -226,24 +202,24 @@ class PopupManager {
     const tab = tabs[0];
     if (!tab?.id) return;
 
-    // let response: PopupState;
     try {
       const response = await chrome.tabs.sendMessage(tab.id, {
         type: "MUTATION_DETECTED",
         timestamp: Date.now(),
       } as ExtensionMessage);
-      console.log("[Popup] Force cleanup removed:", response?.removed);
-    } catch (error) {
-      throw new Error("Failed to load state");
-    }
+      console.log("[Popup] Force cleanup executed");
 
-    // Перезагружаем
-    await this.loadState();
-    this.render();
+      // Reload state
+      await this.loadState();
+      this.render();
+    } catch (error) {
+      console.error("[Popup] Force cleanup failed:", error);
+      this.showError("Force cleanup failed");
+    }
   }
 
   /**
-   * Показываем ошибку
+   * Show error
    */
   private showError(message: string): void {
     if (!this.#errorContainer) return;
@@ -253,7 +229,7 @@ class PopupManager {
   }
 
   /**
-   * Автообновление каждые 5 секунд
+   * Auto-refresh every 5 seconds
    */
   private setupRefreshInterval(): void {
     setInterval(() => {
@@ -264,10 +240,22 @@ class PopupManager {
         .catch(console.error);
     }, 5000);
   }
+
+  /**
+   * Ensure content script is alive
+   */
+  private async ensureContentScript(tabId: number): Promise<boolean> {
+    try {
+      await chrome.tabs.sendMessage(tabId, { type: "PING" });
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 /**
- * === ИНИЦИАЛИЗАЦИЯ ===
+ * === INITIALIZATION ===
  */
 const popup = new PopupManager();
 popup.init().catch(console.error);

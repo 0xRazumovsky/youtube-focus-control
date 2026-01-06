@@ -1,12 +1,12 @@
 {
   "name": "youtube-focues-ext",
   "version": "1.0.0",
-  "description": "",
+  "description": "YouTube is a tool, not a dopamine machine",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "tsc": "tsc",
-    "build": "esbuild src/content.ts src/background.ts src/popup.ts --bundle --outdir=dist --external:chrome --format=esm --minify --sourcemap --watch"
+    "build": "esbuild src/index.tsx src/content.ts src/background.ts --bundle --outdir=dist --external:chrome --format=esm --minify --sourcemap --watch --target=chrome89,firefox88"
   },
   "keywords": [],
   "author": "",
@@ -16,6 +16,12 @@
     "@types/chrome": "^0.1.32",
     "chrome-types": "^0.1.404",
     "esbuild": "^0.27.2",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
     "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3"
   }
 }

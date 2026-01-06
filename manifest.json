@@ -4,8 +4,7 @@
   "version": "1.0.0",
   "description": "YouTube is a tool, not a dopamine machine",
 
-  "permissions": ["storage", "webRequest", "tabs"],
-
+  "permissions": ["storage", "tabs"],
   "host_permissions": ["https://youtube.com/*", "https://www.youtube.com/*"],
 
   "content_scripts": [
@@ -26,6 +25,13 @@
     "service_worker": "dist/background.js",
     "type": "module"
   },
+
+  "web_accessible_resources": [
+    {
+      "resources": ["dist/index.js"],
+      "matches": ["https://www.youtube.com/*", "https://youtube.com/*"]
+    }
+  ],
 
   "icons": {
     "16": "assets/icon-16.png",

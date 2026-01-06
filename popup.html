@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>YouTube Focus</title>
+    <title>YouTube Focus Control</title>
     <style>
       * {
         margin: 0;
@@ -11,142 +11,210 @@
         box-sizing: border-box;
       }
 
+      html,
       body {
+        width: 300px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          sans-serif;
-        background: #000000;
-        color: #ffffff;
-        width: 360px;
-        min-height: 320px;
-        padding: 0;
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: #000;
+        color: #fff;
+        line-height: 1.5;
+      }
+
+      #root {
+        display: block;
+      }
+
+      .app {
+        padding: 12px;
+        min-height: 300px;
         display: flex;
         flex-direction: column;
       }
 
-      .container {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
+      header {
+        margin-bottom: 12px;
+        border-bottom: 1px solid #333;
+        padding-bottom: 8px;
       }
 
-      .header {
-        padding: 24px 24px 0;
-        margin-bottom: 0;
-        border-bottom: none;
-      }
-
-      .header h1 {
-        font-size: 18px;
+      header h1 {
+        font-size: 14px;
         font-weight: 700;
-        margin-bottom: 4px;
-        letter-spacing: -0.5px;
+        color: #fff;
+        margin-bottom: 2px;
+        letter-spacing: 0.5px;
       }
 
-      .header p {
-        font-size: 13px;
-        color: #999999;
-        font-weight: 400;
+      header p {
+        font-size: 10px;
+        color: #999;
+      }
+
+      .error {
+        background: #330000;
+        border: 1px solid #660000;
+        color: #ff6666;
+        padding: 10px;
+        border-radius: 3px;
+        margin-bottom: 12px;
+        font-size: 11px;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 30px 15px;
+        color: #666;
+        font-size: 12px;
       }
 
       .content {
+        margin-bottom: 12px;
         flex: 1;
-        padding: 24px;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
       }
 
-      .content::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      .content::-webkit-scrollbar-track {
-        background: transparent;
-      }
-
-      .content::-webkit-scrollbar-thumb {
-        background: #444444;
-        border-radius: 3px;
-      }
-
-      .content::-webkit-scrollbar-thumb:hover {
-        background: #555555;
-      }
-
-      .rule-group {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
+      .section-title {
+        font-weight: 600;
+        font-size: 10px;
+        color: #ccc;
+        margin: 10px 0 6px 0;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
       }
 
       .rule-item {
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 12px 0;
+        gap: 8px;
+        padding: 6px 0;
         cursor: pointer;
-        user-select: none;
-        transition: opacity 0.2s ease;
+        transition: opacity 0.2s;
       }
 
       .rule-item:hover {
-        opacity: 0.7;
+        opacity: 0.8;
       }
 
-      .rule-item input[type="checkbox"] {
-        width: 18px;
+      /* Switch Toggle Styles */
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
         height: 18px;
-        cursor: pointer;
-        accent-color: #ffffff;
         flex-shrink: 0;
       }
 
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #333;
+        transition: 0.3s;
+        border-radius: 18px;
+        border: 1px solid #444;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 1px;
+        bottom: 1px;
+        background-color: #666;
+        transition: 0.3s;
+        border-radius: 50%;
+      }
+
+      input:checked + .slider {
+        background-color: #fff;
+        border-color: #fff;
+      }
+
+      input:checked + .slider:before {
+        transform: translateX(18px);
+        background-color: #000;
+      }
+
       .rule-label {
-        font-size: 14px;
-        font-weight: 500;
-        color: #ffffff;
         flex: 1;
-      }
-
-      .error {
-        background: #1a1a1a;
-        border: 1px solid #ff4444;
-        color: #ff6b6b;
-        padding: 12px 16px;
-        border-radius: 4px;
         font-size: 12px;
-        margin: 24px 24px 0;
+        color: #fff;
+        user-select: none;
       }
 
-      .loading {
-        display: flex;
+      .actions {
+        display: none;
+      }
+
+      .route-item {
+        display: none;
+      }
+
+      .priority {
+        display: none;
+      }
+
+      /* Footer */
+      .footer {
+        margin-top: auto;
+        border-top: 1px solid #333;
+        padding-top: 8px;
+        text-align: center;
+        font-size: 10px;
+        color: #666;
+      }
+
+      .footer a {
+        display: inline-flex;
         align-items: center;
-        justify-content: center;
-        height: 200px;
-        color: #666666;
-        font-size: 13px;
+        gap: 4px;
+        color: #999;
+        text-decoration: none;
+        transition: color 0.2s;
       }
 
-      .divider {
-        height: 1px;
-        background: #333333;
+      .footer a:hover {
+        color: #fff;
+      }
+
+      .github-icon {
+        width: 14px;
+        height: 14px;
+        display: inline-block;
       }
     </style>
   </head>
   <body>
-    <div class="container">
-      <div class="header">
-        <h1>Focus</h1>
-        <p>Distraction-free YouTube</p>
-      </div>
-
-      <div id="error-container"></div>
-      <div id="content" class="content">
-        <div class="loading">Loading...</div>
-      </div>
+    <div id="root"></div>
+    <div class="footer">
+      <a
+        href="https://github.com/0xRazumovsky"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg
+          class="github-icon"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
+          />
+        </svg>
+        by Razumovsky
+      </a>
     </div>
-
-    <script src="dist/popup.js" type="module"></script>
+    <script src="dist/index.js"></script>
   </body>
 </html>
