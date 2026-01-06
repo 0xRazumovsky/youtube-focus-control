@@ -104,7 +104,7 @@ const App: React.FC = () => {
         <div className="content">
           {state?.rules && state.rules.length > 0 ? (
             <>
-              <div className="section-title">DOM Rules</div>
+              <div className="section-title">Options</div>
               {state.rules.map((rule: RuleInfo) => (
                 <div key={rule.name} className="rule-item">
                   <Switch
